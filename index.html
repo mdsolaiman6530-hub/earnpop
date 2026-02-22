@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EarnPop - আয় করুন</title>
+    <!-- Telegram Web App SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <!-- Monetag SDK (আপনার দেওয়া) -->
+    <script src='//libtl.com/sdk.js' data-zone='10638824' data-sdk='show_10638824'></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+            min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 0;
+        }
+        #app {
+            max-width: 420px; width: 100%; background: #f8fafc; min-height: 100vh;
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); position: relative; padding-bottom: 70px;
+        }
+        .header {
+            background: #0f172a; color: white; padding: 25px 20px 35px; border-bottom-left-radius: 30px; border-bottom-right-radius: 30px;
+        }
+        .header h1 { font-size: 2rem; margin-bottom: 5px; }
+        .balance-card {
+            background: rgba(255,255,255,0.1); border-radius: 20px; padding: 15px; margin-top: 15px;
+            display: flex; justify-content: space-between; align-items: center; backdrop-filter: blur(5px);
+        }
+        .balance-card span { font-size: 1.8rem; font-weight: 600; }
+        .today-stats { margin-top: 10px; display: flex; gap: 15px; font-size: 14px; }
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0; max-width: 420px; margin: 0 auto;
+            background: white; display: flex; justify-content: space-around; padding: 10px 0;
+            border-top-left-radius: 20px; border-top-right-radius: 20px; box-shadow: 0 -5px 15px rgba(0,0,0,0.1);
+            z-index: 100;
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center; color: #64748b;
+            font-size: 12px; cursor: pointer; transition: 0.2s; border: none; background: transparent; padding: 5px 10px;
+        }
+        .nav-item i { font-size: 20px; margin-bottom: 2px; }
+        .nav-item.active { color: #0f172a; font-weight: 600; }
+        .nav-item.active i { color: #0f172a; }
+        .section { display: none; padding: 20px; }
+        .section.active { display: block; }
+        .card {
+            background: white; border-radius: 20px; padding: 20px; margin-bottom: 15px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        .task-item {
+            background: #f1f5f9; border-radius: 15px; padding: 15px; margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .task-info h4 { margin-bottom: 3px; color: #0f172a; }
+        .task-info p { color: #475569; font-size: 13px; }
+        .task-reward {
+            background: #0f172a; color: white; padding: 5px 12px; border-radius: 20px; font-weight: 600; font-size: 14px;
+        }
+        .btn {
+            background: #0f172a; color: white; border: none; padding: 12px 20px; border-radius: 15px;
+            font-weight: 600; cursor: pointer; transition: 0.2s; width: 100%; font-size: 16px;
+        }
+        .btn-secondary { background: #475569; }
+        .btn-success { background: #059669; }
+        .progress-bar {
+            background: #e2e8f0; height: 10px; border-radius: 10px; margin: 10px 0; overflow: hidden;
+        }
+        .progress-fill {
+            background: #0f172a; height: 100%; width: 0%; border-radius: 10px;
+        }
+        .referral-link {
+            background: #f1f5f9; padding: 10px; border-radius: 10px; display: flex;
+            align-items: center; justify-content: space-between; margin: 15px 0; word-break: break-all;
+        }
+        .copy-btn { background: #0f172a; color: white; border: none; padding: 5px 15px; border-radius: 8px; cursor: pointer; }
+        .profile-info { text-align: center; margin-bottom: 20px; }
+        .profile-info i { font-size: 50px; color: #0f172a; margin-bottom: 10px; }
+        .info-row { display: flex; padding: 10px; border-bottom: 1px solid #e2e8f0; }
+        .info-label { width: 120px; color: #64748b; }
+        .info-value { color: #0f172a; font-weight: 500; }
+        .withdraw-method-select { display: flex; gap: 10px; flex-wrap: wrap; margin: 15px 0; }
+        .method-option {
+            flex: 1; padding: 10px; border: 2px solid #e2e8f0; border-radius: 10px; text-align: center;
+            cursor: pointer; background: white; transition: 0.2s;
+        }
+        .method-option.selected { border-color: #0f172a; background: #0f172a10; font-weight: 600; }
+        .support-section { margin-top: 20px; text-align: center; }
+        .support-section a { color: #0f172a; text-decoration: none; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- হেডার -->
+        <div class="header">
+            <h1>EarnPop</h1>
+            <div class="balance-card">
+                <div><i class="fas fa-wallet"></i> ব্যালেন্স</div>
+                <span id="balance">0</span> <span id="currencySymbol">টাকা</span>
+            </div>
+            <div class="today-stats">
+                <span><i class="fas fa-eye"></i> আজ দেখা: <span id="todayAdsCount">0</span>/<span id="dailyLimit">10</span></span>
+                <span><i class="fas fa-coins"></i> আজ আয়: <span id="todayEarned">0</span> টাকা</span>
+            </div>
+        </div>
+
+        <!-- সেকশন কন্টেইনার -->
+        <div id="home-section" class="section active">
+            <div class="card">
+                <h3><i class="fas fa-chart-simple"></i> আপনার পরিসংখ্যান</h3>
+                <div style="display: flex; justify-content: space-between; margin-top: 15px;">
+                    <div><span class="stat-value" id="totalWatchedAds">0</span><br><span class="stat-label">মোট অ্যাড দেখা</span></div>
+                    <div><span class="stat-value" id="remainingAds">0</span><br><span class="stat-label">অবশিষ্ট অ্যাড</span></div>
+                    <div><span class="stat-value" id="supportLink">সাপোর্ট</span><br><span class="stat-label">গ্রুপ</span></div>
+                </div>
+                <div class="progress-bar" style="margin-top: 20px;">
+                    <div class="progress-fill" id="dailyProgress" style="width:0%"></div>
+                </div>
+                <p style="text-align:center;">আজকের অগ্রগতি <span id="progressPercent">0%</span></p>
+            </div>
+        </div>
+
+        <div id="earn-section" class="section">
+            <div class="card">
+                <h3><i class="fas fa-circle-dollar-to-slot"></i> আর্ন করুন</h3>
+                <div class="progress-bar"><div class="progress-fill" id="dailyEarnProgress" style="width:0%"></div></div>
+                <p>দৈনিক অ্যাড লিমিট: <span id="dailyAdLimit">10</span></p>
+                <button class="btn btn-success" onclick="watchMonetagAd()"><i class="fas fa-play"></i> অ্যাড দেখুন (+<span id="adReward">1</span> টাকা)</button>
+                <p style="margin-top:10px;">সম্পন্ন অ্যাড: <span id="completedAds">0</span></p>
+                <p>আজকের আয় ওভারভিউ: <span id="todayEarnOverview">0</span> টাকা</p>
+            </div>
+        </div>
+
+        <div id="tasks-section" class="section">
+            <div class="card">
+                <h3><i class="fas fa-list-check"></i> উপলব্ধ টাস্ক</h3>
+                <div id="tasksList"></div>
+            </div>
+        </div>
+
+        <div id="refer-section" class="section">
+            <div class="card">
+                <h3><i class="fas fa-user-plus"></i> রেফারেল প্রোগ্রাম</h3>
+                <p>আপনি রেফার করেছেন: <span id="referCount">0</span> জন</p>
+                <p>রেফার করে আয়: <span id="referEarned">0</span> টাকা</p>
+                <div class="referral-link">
+                    <span id="referralLinkText"></span>
+                    <button class="copy-btn" onclick="copyReferralLink()">কপি</button>
+                </div>
+                <p><strong>কিভাবে কাজ করে?</strong> আপনার লিংক থেকে যে নিবন্ধন করবে, তার আয়ের একটি অংশ আপনি পাবেন। বোনাস রেট: <span id="referBonus">5</span>%</p>
+            </div>
+        </div>
+
+        <div id="wallet-section" class="section">
+            <div class="card">
+                <h3><i class="fas fa-wallet"></i> ওয়ালেট</h3>
+                <p>মোট ব্যালেন্স: <span id="walletBalance">0</span> টাকা</p>
+                <p>সর্বনিম্ন উত্তোলন: <span id="minWithdraw">50</span> টাকা</p>
+                <p>সর্বোচ্চ উত্তোলন: <span id="maxWithdraw">300</span> টাকা</p>
+                <hr style="margin:15px 0;">
+                <form id="withdrawForm">
+                    <div class="withdraw-method-select" id="methodContainer"></div>
+                    <input type="text" id="withdrawAccount" placeholder="অ্যাকাউন্ট নম্বর" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:10px; margin-bottom:10px;">
+                    <input type="number" id="withdrawAmount" placeholder="পরিমাণ" style="width:100%; padding:10px; border:1px solid #cbd5e1; border-radius:10px; margin-bottom:10px;">
+                    <button type="submit" class="btn">উত্তোলনের অনুরোধ</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="profile-section" class="section">
+            <div class="profile-info">
+                <i class="fas fa-user-circle"></i>
+                <h3 id="profileName"></h3>
+                <p id="profileUsername"></p>
+            </div>
+            <div class="card">
+                <div class="info-row"><span class="info-label">জন্ম তারিখ</span><span class="info-value" id="profileDob">-</span></div>
+                <div class="info-row"><span class="info-label">ইমেইল</span><span class="info-value" id="profileEmail">-</span></div>
+                <div class="info-row"><span class="info-label">টেলিগ্রাম UID</span><span class="info-value" id="profileUid">-</span></div>
+                <div class="info-row"><span class="info-label">ফোন</span><span class="info-value" id="profilePhone">-</span></div>
+            </div>
+            <div class="support-section">
+                <a href="#" id="supportLinkProfile" target="_blank"><i class="fab fa-telegram"></i> সাপোর্ট গ্রুপ</a>
+            </div>
+        </div>
+
+        <!-- বটম নেভিগেশন -->
+        <div class="bottom-nav">
+            <button class="nav-item active" onclick="showSection('home')"><i class="fas fa-home"></i> হোম</button>
+            <button class="nav-item" onclick="showSection('earn')"><i class="fas fa-circle-dollar-to-slot"></i> আর্ন</button>
+            <button class="nav-item" onclick="showSection('tasks')"><i class="fas fa-list-check"></i> টাস্ক</button>
+            <button class="nav-item" onclick="showSection('refer')"><i class="fas fa-user-plus"></i> রেফার</button>
+            <button class="nav-item" onclick="showSection('wallet')"><i class="fas fa-wallet"></i> ওয়ালেট</button>
+            <button class="nav-item" onclick="showSection('profile')"><i class="fas fa-user"></i> প্রোফাইল</button>
+        </div>
+    </div>
+
+    <!-- Firebase SDK (একই কনফিগ) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, increment, collection, query, where, getDocs, addDoc, serverTimestamp, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-auth.js";
+
+        // আপনার দেওয়া Firebase কনফিগ
+        const firebaseConfig = {
+            apiKey: "AIzaSyC46aAfI7dLQXeDVbzqqR7DIOTagpcY_MY",
+            authDomain: "earnpop-559fc.firebaseapp.com",
+            databaseURL: "https://earnpop-559fc-default-rtdb.firebaseio.com",
+            projectId: "earnpop-559fc",
+            storageBucket: "earnpop-559fc.firebasestorage.app",
+            messagingSenderId: "558951328004",
+            appId: "1:558951328004:web:53a600316cea1733280851"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // টেলিগ্রাম ডেটা নিন
+        const tg = window.Telegram?.WebApp;
+        if (!tg) {
+            alert('দয়া করে টেলিগ্রামে খুলুন');
+            throw new Error('Not in Telegram');
+        }
+        tg.ready();
+        tg.expand();
+
+        const initDataUnsafe = tg.initDataUnsafe;
+        const telegramUser = initDataUnsafe?.user;
+        if (!telegramUser) {
+            alert('ইউজার তথ্য পাওয়া যায়নি');
+            throw new Error('No user data');
+        }
+
+        const telegramId = telegramUser.id.toString();
+        const firstName = telegramUser.first_name || '';
+        const lastName = telegramUser.last_name || '';
+        const username = telegramUser.username || '';
+
+        let currentUser = null;
+        let userDocRef = null;
+        let settings = {};
+
+        // অ্যানোনিমাস লগইন
+        await signInAnonymously(auth);
+        await initUser();
+
+        async function initUser() {
+            const usersRef = collection(db, 'users');
+            const q = query(usersRef, where('telegramId', '==', telegramId));
+            const querySnap = await getDocs(q);
+
+            if (querySnap.empty) {
+                // নতুন ইউজার
+                const newUser = {
+                    telegramId,
+                    firstName,
+                    lastName,
+                    username,
+                    balance: 0,
+                    referralCode: generateReferralCode(telegramId),
+                    referredBy: '',
+                    referralCount: 0,
+                    totalEarned: 0,
+                    todayEarned: 0,
+                    completedTasks: [],
+                    watchAdsCount: 0,
+                    dailyAdCount: 0,
+                    hourlyAdCount: 0,
+                    lastAdHour: null,
+                    lastSpin: null,
+                    isBlocked: false,
+                    createdAt: serverTimestamp(),
+                    email: '',
+                    phone: '',
+                    dob: ''
+                };
+                const docRef = await addDoc(usersRef, newUser);
+                userDocRef = doc(db, 'users', docRef.id);
+                currentUser = { id: docRef.id, ...newUser };
+            } else {
+                const docSnap = querySnap.docs[0];
+                userDocRef = docSnap.ref;
+                currentUser = { id: docSnap.id, ...docSnap.data() };
+                if (currentUser.isBlocked) {
+                    alert('আপনি ব্লকড!');
+                    return;
+                }
+            }
+            await loadSettings();
+            updateUI();
+            loadTasks();
+            loadWithdrawHistory();
+            loadReferrals();
+        }
+
+        function generateReferralCode(id) {
+            return 'REF' + id + Math.random().toString(36).substring(2,8).toUpperCase();
+        }
+
+        async function loadSettings() {
+            const settingsDoc = await getDoc(doc(db, 'settings', 'config'));
+            if (settingsDoc.exists()) {
+                settings = settingsDoc.data();
+                document.getElementById('dailyLimit').innerText = settings.dailyAdLimit || 10;
+                document.getElementById('dailyAdLimit').innerText = settings.dailyAdLimit || 10;
+                document.getElementById('adReward').innerText = settings.adReward || 1;
+                document.getElementById('minWithdraw').innerText = settings.minWithdraw || 50;
+                document.getElementById('maxWithdraw').innerText = settings.maxWithdraw || 300;
+                document.getElementById('referBonus').innerText = settings.referBonusPercent || 5;
+                document.getElementById('currencySymbol').innerText = settings.currencySymbol || 'টাকা';
+                // উইথড্র মেথড অপশন পপুলেট
+                const container = document.getElementById('methodContainer');
+                container.innerHTML = '';
+                (settings.withdrawMethods || ['bKash', 'Nagad']).forEach(m => {
+                    const div = document.createElement('div');
+                    div.className = 'method-option';
+                    div.innerText = m;
+                    div.onclick = function() {
+                        document.querySelectorAll('.method-option').forEach(el => el.classList.remove('selected'));
+                        this.classList.add('selected');
+                    };
+                    container.appendChild(div);
+                });
+                if (container.children.length > 0) container.children[0].classList.add('selected');
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('balance').innerText = currentUser.balance;
+            document.getElementById('todayEarned').innerText = currentUser.todayEarned;
+            document.getElementById('todayAdsCount').innerText = currentUser.dailyAdCount || 0;
+            document.getElementById('totalWatchedAds').innerText = currentUser.watchAdsCount || 0;
+            const remaining = (settings.dailyAdLimit || 10) - (currentUser.dailyAdCount || 0);
+            document.getElementById('remainingAds').innerText = remaining > 0 ? remaining : 0;
+            const progressPercent = ((currentUser.dailyAdCount || 0) / (settings.dailyAdLimit || 10)) * 100;
+            document.getElementById('dailyProgress').style.width = progressPercent + '%';
+            document.getElementById('dailyEarnProgress').style.width = progressPercent + '%';
+            document.getElementById('progressPercent').innerText = progressPercent.toFixed(0) + '%';
+            document.getElementById('completedAds').innerText = currentUser.dailyAdCount || 0;
+            document.getElementById('todayEarnOverview').innerText = currentUser.todayEarned;
+            document.getElementById('walletBalance').innerText = currentUser.balance;
+            document.getElementById('referCount').innerText = currentUser.referralCount || 0;
+            document.getElementById('referEarned').innerText = currentUser.totalEarned; // অথবা আলাদা ফিল্ড থাকলে
+            document.getElementById('referralLinkText').innerText = `https://t.me/your_bot?start=${currentUser.referralCode}`;
+            document.getElementById('profileName').innerText = currentUser.firstName + ' ' + currentUser.lastName;
+            document.getElementById('profileUsername').innerText = '@' + currentUser.username;
+            document.getElementById('profileUid').innerText = currentUser.telegramId;
+            document.getElementById('profileEmail').innerText = currentUser.email || 'দেওয়া হয়নি';
+            document.getElementById('profilePhone').innerText = currentUser.phone || 'দেওয়া হয়নি';
+            document.getElementById('profileDob').innerText = currentUser.dob || 'দেওয়া হয়নি';
+        }
+
+        async function loadTasks() {
+            const tasksQuery = query(collection(db, 'tasks'), where('isActive', '==', true));
+            const tasksSnap = await getDocs(tasksQuery);
+            const container = document.getElementById('tasksList');
+            container.innerHTML = '';
+            tasksSnap.forEach(doc => {
+                const task = doc.data();
+                const completed = currentUser.completedTasks.includes(doc.id);
+                const div = document.createElement('div');
+                div.className = 'task-item';
+                div.innerHTML = `
+                    <div class="task-info">
+                        <h4>${task.title}</h4>
+                        <p>${task.description}</p>
+                        <p><small>${task.requiredSeconds || 10} সেকেন্ড view</small></p>
+                    </div>
+                    <div>
+                        <span class="task-reward">+${task.reward} টাকা</span>
+                        ${completed ? '<span style="color:green; margin-left:5px;">সম্পন্ন</span>' : `<button onclick="startTask('${doc.id}', ${task.requiredSeconds || 10})" style="background:#0f172a; color:white; border:none; padding:5px 10px; border-radius:8px;">দেখুন</button>`}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        window.startTask = (taskId, seconds) => {
+            // টাস্ক দেখার কাউন্টডাউন (সিমুলেট)
+            const btn = event.target;
+            btn.disabled = true;
+            btn.innerText = `${seconds} সেকেন্ড...`;
+            let count = seconds;
+            const interval = setInterval(() => {
+                count--;
+                if (count <= 0) {
+                    clearInterval(interval);
+                    btn.innerText = 'সম্পন্ন';
+                    completeTask(taskId);
+                } else {
+                    btn.innerText = `${count} সেকেন্ড...`;
+                }
+            }, 1000);
+        };
+
+        window.completeTask = async (taskId) => {
+            if (currentUser.completedTasks.includes(taskId)) return;
+            const taskDoc = await getDoc(doc(db, 'tasks', taskId));
+            if (!taskDoc.exists()) return;
+            const task = taskDoc.data();
+
+            await updateDoc(userDocRef, {
+                completedTasks: [...currentUser.completedTasks, taskId],
+                balance: increment(task.reward),
+                totalEarned: increment(task.reward),
+                todayEarned: increment(task.reward)
+            });
+            currentUser.balance += task.reward;
+            currentUser.totalEarned += task.reward;
+            currentUser.todayEarned += task.reward;
+            currentUser.completedTasks.push(taskId);
+            updateUI();
+            loadTasks();
+        };
+
+        window.watchMonetagAd = () => {
+            if (currentUser.dailyAdCount >= settings.dailyAdLimit) {
+                alert('দৈনিক লিমিট শেষ!');
+                return;
+            }
+            // Monetag SDK ফাংশন (আপনার দেওয়া স্ক্রিপ্ট window.monetag অবজেক্ট তৈরি করবে)
+            if (typeof window.monetag !== 'undefined' && window.monetag.show) {
+                window.monetag.show({
+                    zoneId: '10638824',
+                    type: 'popunder',
+                    onClose: async () => {
+                        // রিওয়ার্ড দিন
+                        const reward = settings.adReward || 1;
+                        await updateDoc(userDocRef, {
+                            balance: increment(reward),
+                            totalEarned: increment(reward),
+                            todayEarned: increment(reward),
+                            watchAdsCount: increment(1),
+                            dailyAdCount: increment(1)
+                        });
+                        currentUser.balance += reward;
+                        currentUser.totalEarned += reward;
+                        currentUser.todayEarned += reward;
+                        currentUser.watchAdsCount += 1;
+                        currentUser.dailyAdCount += 1;
+                        updateUI();
+                    }
+                });
+            } else {
+                alert('Monetag অ্যাড লোড হয়নি। স্ক্রিপ্ট চেক করুন।');
+            }
+        };
+
+        // উইথড্র ফর্ম সাবমিট
+        document.getElementById('withdrawForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const amount = parseFloat(document.getElementById('withdrawAmount').value);
+            const selectedMethod = document.querySelector('.method-option.selected')?.innerText;
+            const account = document.getElementById('withdrawAccount').value;
+
+            if (!selectedMethod) { alert('পদ্ধতি নির্বাচন করুন'); return; }
+            if (!account) { alert('অ্যাকাউন্ট নম্বর দিন'); return; }
+            if (amount < settings.minWithdraw || amount > settings.maxWithdraw) {
+                alert(`পরিমাণ ${settings.minWithdraw} থেকে ${settings.maxWithdraw} টাকার মধ্যে হতে হবে`);
+                return;
+            }
+            if (amount > currentUser.balance) {
+                alert('পর্যাপ্ত ব্যালেন্স নেই');
+                return;
+            }
+
+            await addDoc(collection(db, 'withdraws'), {
+                userId: currentUser.id,
+                amount,
+                method: selectedMethod,
+                accountDetails: account,
+                status: 'pending',
+                requestedAt: serverTimestamp()
+            });
+
+            await updateDoc(userDocRef, {
+                balance: increment(-amount)
+            });
+            currentUser.balance -= amount;
+            updateUI();
+            alert('উত্তোলনের অনুরোধ পাঠানো হয়েছে');
+        });
+
+        async function loadWithdrawHistory() {
+            // প্রয়োজনে দেখাতে পারেন
+        }
+
+        async function loadReferrals() {
+            const q = query(collection(db, 'users'), where('referredBy', '==', currentUser.id));
+            const snap = await getDocs(q);
+            document.getElementById('referCount').innerText = snap.size;
+            // রেফার আয় আলাদা ফিল্ড না থাকলে totalEarned-এ গণনা করা যেতে পারে
+        }
+
+        window.copyReferralLink = () => {
+            const link = document.getElementById('referralLinkText').innerText;
+            navigator.clipboard.writeText(link);
+            alert('লিংক কপি হয়েছে!');
+        };
+
+        window.showSection = (section) => {
+            document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+            document.getElementById(section + '-section').classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active'); // অথবা index দিয়ে
+        };
+    </script>
+</body>
+</html>
